@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harvey — Local Multi-Product AI Sales Agent</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --primary: #238636;
+    --primary-hover: #2ea043;
+    --blue: #2f81f7;
+    --amber: #d29922;
+    --red: #f85149;
+    --purple: #a371f7;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.5;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 0;
+  }
+  #header {
+    background: #010409;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+  .brand span { color: var(--blue); }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-weight: 600;
+  }
+  .badge-green { background: rgba(35, 134, 54, 0.2); color: #3fb950; border: 1px solid rgba(63, 185, 80, 0.4); }
+  .badge-blue { background: rgba(47, 129, 247, 0.2); color: #58a6ff; border: 1px solid rgba(88, 166, 255, 0.4); }
+  .badge-amber { background: rgba(210, 153, 34, 0.2); color: #e3b341; border: 1px solid rgba(227, 179, 65, 0.4); }
+  .badge-red { background: rgba(248, 81, 73, 0.2); color: #f85149; border: 1px solid rgba(248, 81, 73, 0.4); }
+  .badge-purple { background: rgba(163, 113, 247, 0.2); color: #bc8cff; border: 1px solid rgba(188, 140, 255, 0.4); }
+
+  #nav {
+    background: #0d1117;
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+  }
+  #nav button {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    padding: 12px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  #nav button:hover { color: var(--text); }
+  #nav button.active {
+    color: var(--blue);
+    border-bottom-color: var(--blue);
+  }
+
+  #main { max-width: 1400px; margin: 0 auto; padding: 24px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .grid { display: grid; gap: 16px; }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .grid-4 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .card h3 { margin: 0 0 10px 0; font-size: 15px; display: flex; align-items: center; justify-content: space-between; }
+  .card p { margin: 0 0 8px 0; color: var(--muted); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; background: #0b0e14; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  button.btn {
+    background: #21262d;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+  }
+  button.btn:hover { background: #30363d; }
+  button.btn-primary { background: var(--primary); border-color: rgba(240, 246, 252, 0.1); color: #fff; }
+  button.btn-primary:hover { background: var(--primary-hover); }
+  button.btn-blue { background: #1f6feb; border-color: rgba(240, 246, 252, 0.1); color: #fff; }
+  button.btn-blue:hover { background: #388bfd; }
+
+  select, input, textarea {
+    background: #0d1117;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    width: 100%;
+  }
+  select:focus, input:focus, textarea:focus { outline: none; border-color: var(--blue); }
+
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .status-dot.green { background: #3fb950; box-shadow: 0 0 8px #3fb950; }
+  .status-dot.red { background: #f85149; }
+
+  pre {
+    background: #010409;
+    border: 1px solid var(--border);
+    padding: 12px;
+    border-radius: 6px;
+    overflow-x: auto;
+    font-size: 12px;
+    color: #79c0ff;
+    white-space: pre-wrap;
+  }
+  .loading-spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-radius: 50%;
+    border-top-color: #fff;
+    animation: spin 0.8s ease-in-out infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .banner-offline {
+    background: rgba(248, 81, 73, 0.15);
+    border: 1px solid var(--red);
+    color: #ff7b72;
+    padding: 10px 16px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div class="brand">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2f81f7" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    Harvey <span>Local AI</span> Sales Agent
+    <span class="badge badge-purple">Multi-Product</span>
+    <span class="badge badge-green">Zero-Cost Local</span>
+  </div>
+
+  <div style="display:flex; align-items:center; gap:12px;">
+    <div id="ollama-status" class="badge badge-amber"><span class="status-dot"></span> Checking Ollama...</div>
+    <div id="hardware-badge" class="badge badge-blue">Hardware: Detecting...</div>
+    <button class="btn btn-primary" onclick="triggerOfflineTest()">⚡ Run Offline Test</button>
+  </div>
+</div>
+
+<div id="nav">
+  <button class="active" onclick="showTab('overview')">Overview</button>
+  <button onclick="showTab('products')">Products & ICP</button>
+  <button onclick="showTab('prospects')">Prospects & Research</button>
+  <button onclick="showTab('signals')">Signals & Scoring</button>
+  <button onclick="showTab('outreach')">Outreach Sequences</button>
+  <button onclick="showTab('replies')">Reply Classifier</button>
+  <button onclick="showTab('hardware')">Hardware & Inference Logs</button>
+  <button onclick="showTab('queue')">Offline Queue</button>
+</div>
+
+<div id="main">
+  <div id="offline-banner" class="banner-offline">
+    ⚠️ <strong>Local Ollama is currently unreachable.</strong> All cloud APIs remain disabled (Zero-Cost constraint). Non-LLM data browsing and rule-based workflows remain active. AI tasks will be queued for later execution.
+  </div>
+
+  <!-- OVERVIEW TAB -->
+  <div id="tab-overview" class="panel active">
+    <div class="grid grid-4" style="margin-bottom: 20px;">
+      <div class="card">
+        <p>Active Products</p>
+        <h2 id="stat-products" style="margin:0; font-size:24px;">3</h2>
+        <span class="badge badge-purple">Multi-Product Portfolio</span>
+      </div>
+      <div class="card">
+        <p>Prospects Monitored</p>
+        <h2 id="stat-prospects" style="margin:0; font-size:24px;">4</h2>
+        <span class="badge badge-blue">Enterprise Data</span>
+      </div>
+      <div class="card">
+        <p>P1 Hot Opportunities</p>
+        <h2 id="stat-p1" style="margin:0; font-size:24px;">3</h2>
+        <span class="badge badge-green">Score &ge; 80</span>
+      </div>
+      <div class="card">
+        <p>Inference Token Spend</p>
+        <h2 style="margin:0; font-size:24px;">$0.00</h2>
+        <span class="badge badge-green">100% Local Ollama</span>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>🏢 Target Company: <span id="company-name" style="color:var(--blue)">Loading...</span></h3>
+        <p id="company-desc"></p>
+        <div style="margin-top:12px;">
+          <strong>Core Value Proposition:</strong>
+          <p id="company-val" style="margin-top:4px; color:var(--text);"></p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🛡️ Zero-Cost Local Architecture</h3>
+        <p>Converted from external Claude/Codex CLI subscriptions to 100% locally self-hosted AI:</p>
+        <ul style="color:var(--muted); padding-left:20px; line-height:1.7;">
+          <li><strong>Local LLM:</strong> Ollama serving Qwen3 / Qwen3.5</li>
+          <li><strong>Database:</strong> SQLite with thread-safe WAL journaling</li>
+          <li><strong>Embeddings:</strong> Local vector cosine similarity & TF-IDF</li>
+          <li><strong>Hardware Awareness:</strong> Auto-detects RAM, CPU cores, NVIDIA GPU VRAM</li>
+          <li><strong>Offline Enforcement:</strong> Zero external API endpoints, zero token billing</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRODUCTS TAB -->
+  <div id="tab-products" class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <div>
+        <h2 style="margin:0;">Multi-Product Portfolio</h2>
+        <p style="margin:0; color:var(--muted);">Each product maintains its own independent value proposition, ICP, and buying triggers.</p>
+      </div>
+    </div>
+    <div id="products-list" class="grid grid-3"></div>
+  </div>
+
+  <!-- PROSPECTS TAB -->
+  <div id="tab-prospects" class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <div>
+        <h2 style="margin:0;">Prospect Intelligence & Research</h2>
+        <p style="margin:0; color:var(--muted);">Research prospects from local stored data and observations.</p>
+      </div>
+    </div>
+    <div class="card">
+      <table id="prospects-table">
+        <thead>
+          <tr>
+            <th>Company</th>
+            <th>Industry & Scale</th>
+            <th>Key Contact</th>
+            <th>Matched Product</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="prospects-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SIGNALS & SCORING TAB -->
+  <div id="tab-signals" class="panel">
+    <div style="margin-bottom:16px;">
+      <h2 style="margin:0;">Buying Signals & 5-Factor Qualification Scoring</h2>
+      <p style="color:var(--muted); margin:0;">Classified signals, acute problem statements, and objective priority tiering.</p>
+    </div>
+    <div id="signals-list" class="grid grid-2"></div>
+  </div>
+
+  <!-- OUTREACH TAB -->
+  <div id="tab-outreach" class="panel">
+    <div style="margin-bottom:16px;">
+      <h2 style="margin:0;">Personalized Outreach Sequences</h2>
+      <p style="color:var(--muted); margin:0;">Strict Harvey rules: 35-55 words, specific evidence finding, plain cost, low-friction offer.</p>
+    </div>
+    <div id="outreach-list" class="grid grid-2"></div>
+  </div>
+
+  <!-- REPLIES TAB -->
+  <div id="tab-replies" class="panel">
+    <div style="margin-bottom:16px;">
+      <h2 style="margin:0;">Reply Classifier & Intent Engine</h2>
+      <p style="color:var(--muted); margin:0;">Classifies incoming replies across 8 intents with automated next-action recommendations.</p>
+    </div>
+
+    <div class="grid grid-2" style="margin-bottom:20px;">
+      <div class="card">
+        <h3>💬 Test Interactive Reply Simulator</h3>
+        <div style="margin-bottom:10px;">
+          <label style="color:var(--muted); font-size:12px;">Prospect Name:</label>
+          <input type="text" id="sim-prospect" value="Elena Rostova">
+        </div>
+        <div style="margin-bottom:10px;">
+          <label style="color:var(--muted); font-size:12px;">Product Offered:</label>
+          <input type="text" id="sim-product" value="Aether Shield">
+        </div>
+        <div style="margin-bottom:10px;">
+          <label style="color:var(--muted); font-size:12px;">Incoming Email Text:</label>
+          <textarea id="sim-reply" rows="4">Thanks for reaching out Alex. We are actively evaluating API security for our upcoming SOC2 audit in March. Can you share pricing and a technical whitepaper?</textarea>
+        </div>
+        <button class="btn btn-primary" onclick="simulateReplyClassify()">Classify with Local AI</button>
+      </div>
+
+      <div class="card">
+        <h3>Analysis & Action Result</h3>
+        <div id="sim-result" style="color:var(--muted);">Click "Classify with Local AI" to analyze with local Ollama.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Sample Conversation History</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Prospect</th>
+            <th>Incoming Message</th>
+            <th>Classified Intent</th>
+            <th>Sentiment</th>
+            <th>Suggested Action</th>
+          </tr>
+        </thead>
+        <tbody id="replies-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- HARDWARE & LOGS TAB -->
+  <div id="tab-hardware" class="panel">
+    <div class="grid grid-2" style="margin-bottom:20px;">
+      <div class="card">
+        <h3>💻 System Hardware Awareness</h3>
+        <table id="hw-table"></table>
+      </div>
+      <div class="card">
+        <h3>🧠 Local Model Sizing Recommendation</h3>
+        <div id="hw-recommendations"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📜 Local Model Inference Logs (Zero-Cost Verification)</h3>
+      <p style="color:var(--muted)">Every call routes to local Ollama. Latency, prompt tokens, and completion tokens are recorded locally.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Workflow</th>
+            <th>Model</th>
+            <th>Prompt Tokens</th>
+            <th>Output Tokens</th>
+            <th>Latency (ms)</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="logs-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- QUEUE TAB -->
+  <div id="tab-queue" class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <div>
+        <h2 style="margin:0;">Offline AI Task Queue</h2>
+        <p style="margin:0; color:var(--muted);">Tasks queued when local Ollama is temporarily unavailable or during network disconnects.</p>
+      </div>
+      <button class="btn btn-blue" onclick="processQueue()">Process Queued Tasks Now</button>
+    </div>
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Task ID</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Created</th>
+            <th>Error / Info</th>
+          </tr>
+        </thead>
+        <tbody id="queue-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+async function api(path, method = 'GET', body = null) {
+  const opts = { method, headers: {} };
+  if (body) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(path, opts);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || err.error || res.statusText);
+  }
+  return res.json();
+}
+
+function showTab(id) {
+  document.querySelectorAll('#nav button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+  if (id === 'products') loadProducts();
+  if (id === 'prospects') loadProspects();
+  if (id === 'signals') loadSignals();
+  if (id === 'outreach') loadOutreach();
+  if (id === 'replies') loadReplies();
+  if (id === 'hardware') loadHardwareAndLogs();
+  if (id === 'queue') loadQueue();
+}
+
+async function loadHealth() {
+  try {
+    const h = await api('/api/health');
+    const el = document.getElementById('ollama-status');
+    const banner = document.getElementById('offline-banner');
+    if (h.ollama_available) {
+      el.className = 'badge badge-green';
+      el.innerHTML = `<span class="status-dot green"></span> Ollama: ${h.active_model}`;
+      banner.style.display = 'none';
+    } else {
+      el.className = 'badge badge-red';
+      el.innerHTML = `<span class="status-dot red"></span> Ollama: Offline`;
+      banner.style.display = 'block';
+    }
+  } catch (e) {
+    document.getElementById('ollama-status').innerHTML = 'Offline';
+  }
+}
+
+async function loadCompany() {
+  try {
+    const c = await api('/api/company');
+    document.getElementById('company-name').textContent = c.name;
+    document.getElementById('company-desc').textContent = c.description;
+    document.getElementById('company-val').textContent = c.value_proposition;
+  } catch (e) {}
+}
+
+async function loadProducts() {
+  const prods = await api('/api/products');
+  document.getElementById('stat-products').textContent = prods.length;
+  const list = document.getElementById('products-list');
+  list.innerHTML = prods.map(p => {
+    const icp = p.target_icp || {};
+    return `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:start;">
+          <span class="badge badge-purple">${p.tier}</span>
+          <span style="color:var(--muted); font-size:12px;">${p.pricing_model}</span>
+        </div>
+        <h3 style="margin-top:10px;">${p.name}</h3>
+        <p>${p.description}</p>
+        <div style="margin:12px 0;">
+          <strong style="font-size:12px; color:var(--text);">Target ICP Titles:</strong>
+          <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:4px;">
+            ${(icp.buyer_titles || []).map(t => `<span class="badge badge-blue">${t}</span>`).join('')}
+          </div>
+        </div>
+        <div style="margin:12px 0;">
+          <strong style="font-size:12px; color:var(--text);">Target Verticals:</strong>
+          <p style="font-size:12px; margin-top:2px;">${(icp.target_industries || []).join(', ')}</p>
+        </div>
+        <button class="btn btn-blue" style="width:100%; justify-content:center; margin-top:8px;" onclick="generateICP('${p.id}', this)">
+          ✨ Regenerate ICP with Local AI
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+async function generateICP(productId, btn) {
+  const orig = btn.innerHTML;
+  btn.innerHTML = `<span class="loading-spinner"></span> Generating with Qwen...`;
+  btn.disabled = true;
+  try {
+    await api(`/api/products/${productId}/generate-icp`, 'POST');
+    alert('Product ICP generated successfully via local Ollama!');
+    loadProducts();
+  } catch (e) {
+    alert('Error: ' + e.message);
+  } finally {
+    btn.innerHTML = orig;
+    btn.disabled = false;
+  }
+}
+
+async function loadProspects() {
+  const prosp = await api('/api/prospects');
+  document.getElementById('stat-prospects').textContent = prosp.length;
+  const tbody = document.getElementById('prospects-tbody');
+  tbody.innerHTML = prosp.map(p => `
+    <tr>
+      <td><strong>${p.company_name}</strong><br><span style="color:var(--muted); font-size:12px;">${p.domain}</span></td>
+      <td>${p.industry}<br><span style="color:var(--muted); font-size:12px;">${p.employee_count}</span></td>
+      <td>${p.contact_name || '-'}<br><span style="color:var(--muted); font-size:12px;">${p.contact_title || '-'}</span></td>
+      <td><span class="badge badge-purple">${p.product_name || 'Aether Shield'}</span></td>
+      <td><span class="badge ${p.status === 'scored' ? 'badge-green' : 'badge-blue'}">${p.status}</span></td>
+      <td>
+        <button class="btn" onclick="researchProspect('${p.id}', this)">🔍 Research Local Data</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function researchProspect(id, btn) {
+  const orig = btn.innerHTML;
+  btn.innerHTML = `<span class="loading-spinner"></span>`;
+  try {
+    const res = await api(`/api/prospects/${id}/research`, 'POST');
+    alert(`Research Complete:\n\n${res.research_summary || JSON.stringify(res)}`);
+    loadProspects();
+  } catch (e) {
+    alert('Error: ' + e.message);
+  } finally {
+    btn.innerHTML = orig;
+  }
+}
+
+async function loadSignals() {
+  const prosp = await api('/api/prospects');
+  const hot = prosp.filter(p => p.priority_tier === 'P1_HOT').length;
+  document.getElementById('stat-p1').textContent = hot;
+
+  const container = document.getElementById('signals-list');
+  container.innerHTML = prosp.map(p => {
+    const signals = p.buying_signals || [];
+    const breakdown = p.score_breakdown || {};
+    return `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <h3 style="margin:0;">${p.company_name}</h3>
+            <span style="color:var(--muted); font-size:12px;">Matched: ${p.product_name || 'Aether Shield'}</span>
+          </div>
+          <div style="text-align:right;">
+            <span class="badge ${p.priority_tier === 'P1_HOT' ? 'badge-green' : 'badge-amber'}">${p.priority_tier}</span>
+            <div style="font-size:16px; font-weight:700; color:var(--text); margin-top:4px;">Score: ${p.score}/100</div>
+          </div>
+        </div>
+
+        <div style="margin:12px 0;">
+          <strong>Acute Problem Statement:</strong>
+          <p style="margin-top:4px; color:var(--text);">${p.problem_statement || 'Pending local formulation.'}</p>
+        </div>
+
+        <div>
+          <strong>Classified Buying Signals:</strong>
+          ${signals.map(s => `
+            <div style="background:#090d13; border-left:3px solid var(--blue); padding:8px 12px; margin:6px 0; border-radius:4px;">
+              <div style="display:flex; justify-content:space-between;">
+                <span class="badge badge-blue" style="font-size:11px;">${s.category}</span>
+                <span style="color:var(--amber); font-weight:600; font-size:12px;">Urgency: ${s.urgency}/100</span>
+              </div>
+              <div style="font-weight:600; margin-top:4px;">${s.signal_title}</div>
+              <div style="color:var(--muted); font-size:12px; margin-top:2px;">"${s.evidence}"</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <button class="btn" onclick="rescoreProspect('${p.id}', this)">⚡ Rescore Qualification</button>
+          <button class="btn btn-primary" onclick="generateOutreach('${p.id}', this)">✉️ Draft Outreach</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function rescoreProspect(id, btn) {
+  const orig = btn.innerHTML;
+  btn.innerHTML = `<span class="loading-spinner"></span> Scoring...`;
+  try {
+    const res = await api(`/api/prospects/${id}/score`, 'POST');
+    alert(`Score: ${res.total_score}/100 (${res.priority_tier})\n\nRationale: ${res.rationale}`);
+    loadSignals();
+  } catch (e) {
+    alert('Error: ' + e.message);
+  } finally {
+    btn.innerHTML = orig;
+  }
+}
+
+async function generateOutreach(id, btn) {
+  const orig = btn.innerHTML;
+  btn.innerHTML = `<span class="loading-spinner"></span> Drafting...`;
+  try {
+    await api(`/api/prospects/${id}/generate-outreach`, 'POST');
+    alert('Personalized 3-step sequence generated! View under Outreach Sequences tab.');
+    showTab('outreach');
+  } catch (e) {
+    alert('Error: ' + e.message);
+  } finally {
+    btn.innerHTML = orig;
+  }
+}
+
+async function loadOutreach() {
+  const drafts = await api('/api/outreach');
+  const container = document.getElementById('outreach-list');
+  if (!drafts.length) {
+    container.innerHTML = `<div class="card"><p>No outreach drafts generated yet. Head to "Signals & Scoring" and click "Draft Outreach".</p></div>`;
+    return;
+  }
+  container.innerHTML = drafts.map(d => `
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <span class="badge badge-purple">${d.product_name}</span>
+          <span class="badge badge-blue">Step ${d.sequence_step}</span>
+        </div>
+        <span class="badge ${d.status === 'approved' ? 'badge-green' : 'badge-amber'}">${d.status}</span>
+      </div>
+      <h3 style="margin-top:10px;">To: ${d.contact_name} &lt;${d.contact_email}&gt; (${d.company_name})</h3>
+      <div style="margin:8px 0; font-weight:600;">Subject: ${d.subject}</div>
+      <pre style="color:#e6edf3;">${d.body}</pre>
+      <div style="display:flex; justify-content:space-between; align-items:center; color:var(--muted); font-size:12px;">
+        <span>Word Count: ${d.word_count} words (Strict &le; 55 limit)</span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary" onclick="setDraftStatus('${d.id}', 'approved')">Approve</button>
+          <button class="btn" onclick="setDraftStatus('${d.id}', 'rejected')">Reject</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function setDraftStatus(id, st) {
+  await api(`/api/outreach/${id}/status?status=${st}`, 'PATCH');
+  loadOutreach();
+}
+
+async function loadReplies() {
+  const convs = await api('/api/conversations');
+  const tbody = document.getElementById('replies-tbody');
+  tbody.innerHTML = convs.map(c => `
+    <tr>
+      <td><strong>${c.contact_name}</strong><br><span style="color:var(--muted); font-size:12px;">${c.contact_email || ''}</span></td>
+      <td><p style="margin:0; font-style:italic;">"${c.incoming_message}"</p></td>
+      <td><span class="badge ${getIntentBadge(c.classified_intent)}">${c.classified_intent}</span></td>
+      <td>${c.sentiment || '-'}</td>
+      <td>${c.suggested_action || '-'}</td>
+    </tr>
+  `).join('');
+}
+
+function getIntentBadge(intent) {
+  if (intent === 'INTERESTED') return 'badge-green';
+  if (intent === 'OBJECTION' || intent === 'QUESTION') return 'badge-amber';
+  if (intent === 'UNSUBSCRIBE' || intent === 'COMPLIANCE_LEGAL' || intent === 'NOT_INTERESTED') return 'badge-red';
+  return 'badge-blue';
+}
+
+async function simulateReplyClassify() {
+  const text = document.getElementById('sim-reply').value;
+  const prospect = document.getElementById('sim-prospect').value;
+  const product = document.getElementById('sim-product').value;
+  const resDiv = document.getElementById('sim-result');
+  resDiv.innerHTML = `<span class="loading-spinner"></span> Classifying intent with local Ollama...`;
+
+  try {
+    const res = await api('/api/conversations/classify', 'POST', {
+      reply_text: text,
+      prospect_name: prospect,
+      product_name: product
+    });
+
+    resDiv.innerHTML = `
+      <div style="margin-bottom:8px;">
+        <strong>Classified Intent:</strong> <span class="badge ${getIntentBadge(res.intent)}">${res.intent}</span>
+        &nbsp;&nbsp; <strong>Sentiment:</strong> ${res.sentiment}
+      </div>
+      <div style="margin-bottom:8px;">
+        <strong>Suggested Action:</strong>
+        <p style="color:var(--text); margin:2px 0;">${res.suggested_action}</p>
+      </div>
+      ${res.draft_response ? `
+        <div>
+          <strong>AI Drafted Response:</strong>
+          <pre style="margin-top:4px;">${res.draft_response}</pre>
+        </div>
+      ` : '<p style="color:var(--red)">No reply needed (Stop/Unsubscribe policy strictly enforced).</p>'}
+    `;
+    loadReplies();
+  } catch (e) {
+    resDiv.innerHTML = `<span style="color:var(--red);">Error: ${e.message}</span>`;
+  }
+}
+
+async function loadHardwareAndLogs() {
+  const hw = await api('/api/hardware');
+  document.getElementById('hardware-badge').textContent = `HW: ${hw.hardware_tier.replace('_', ' ')}`;
+  const table = document.getElementById('hw-table');
+  table.innerHTML = `
+    <tr><th>Total System RAM</th><td>${hw.ram_total_gb} GB (${hw.ram_available_gb} GB available)</td></tr>
+    <tr><th>CPU Cores</th><td>${hw.cpu_cores_logical} Logical / ${hw.cpu_cores_physical} Physical</td></tr>
+    <tr><th>GPU Acceleration</th><td>${hw.gpu_name}</td></tr>
+    <tr><th>GPU VRAM</th><td>${hw.gpu_vram_total_mb} MB (${hw.gpu_vram_free_mb} MB free)</td></tr>
+    <tr><th>Hardware Tier</th><td><span class="badge badge-purple">${hw.hardware_tier}</span></td></tr>
+  `;
+
+  document.getElementById('hw-recommendations').innerHTML = `
+    <div style="margin-bottom:10px;">
+      <strong>Recommended Model:</strong> <span class="badge badge-green" style="font-size:14px;">${hw.recommended_model}</span>
+    </div>
+    <p><strong>Standard Laptop Config:</strong> <code>${hw.standard_laptop_model}</code> (Optimized for battery & memory efficiency)</p>
+    <p><strong>High-Performance Config:</strong> <code>${hw.high_perf_model}</code> (For GPU / high RAM machines)</p>
+    <div style="margin-top:12px;">
+      <strong>Ollama Models Installed:</strong>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
+        ${hw.available_ollama_models.map(m => `<span class="badge badge-blue">${m}</span>`).join('')}
+      </div>
+    </div>
+  `;
+
+  const logs = await api('/api/logs/inference?limit=30');
+  const tbody = document.getElementById('logs-tbody');
+  tbody.innerHTML = logs.map(l => `
+    <tr>
+      <td>${l.created_at.slice(11, 19)}</td>
+      <td><span class="badge badge-blue">${l.workflow_type}</span></td>
+      <td>${l.model}</td>
+      <td>${l.prompt_tokens}</td>
+      <td>${l.completion_tokens}</td>
+      <td>${l.duration_ms} ms</td>
+      <td><span class="badge ${l.success ? 'badge-green' : 'badge-red'}">${l.success ? 'Local OK' : 'Failed'}</span></td>
+    </tr>
+  `).join('') || `<tr><td colspan="7" style="color:var(--muted)">No inference logged yet. Run a workflow to view real-time metrics.</td></tr>`;
+}
+
+async function loadQueue() {
+  const q = await api('/api/queue');
+  const tbody = document.getElementById('queue-tbody');
+  tbody.innerHTML = q.map(t => `
+    <tr>
+      <td><code>${t.id.slice(0, 8)}</code></td>
+      <td><span class="badge badge-blue">${t.task_type}</span></td>
+      <td><span class="badge ${t.status === 'completed' ? 'badge-green' : (t.status === 'failed' ? 'badge-red' : 'badge-amber')}">${t.status}</span></td>
+      <td>${t.created_at.slice(11, 19)}</td>
+      <td>${t.error_message || 'In queue'}</td>
+    </tr>
+  `).join('') || `<tr><td colspan="5" style="color:var(--muted)">Queue is clear. No offline tasks pending.</td></tr>`;
+}
+
+async function processQueue() {
+  try {
+    const res = await api('/api/queue/process', 'POST');
+    alert(`Processed ${res.processed} tasks from the offline queue.`);
+    loadQueue();
+  } catch (e) {
+    alert('Queue processing failed: ' + e.message);
+  }
+}
+
+async function triggerOfflineTest() {
+  const btn = event.target;
+  const orig = btn.innerHTML;
+  btn.innerHTML = `<span class="loading-spinner"></span> Running Offline Test...`;
+  btn.disabled = true;
+  try {
+    const res = await api('/api/tests/run-offline-test', 'POST');
+    alert(
+      `OFFLINE ACCEPTANCE TEST COMPLETED!\n\n` +
+      `Result: ${res.passed ? 'PASSED (100% OFFLINE ZERO-COST)' : 'FAILED'}\n` +
+      `Workflows Passed: ${res.workflows_passed}\n` +
+      `External Cloud Calls Intercepted: ${res.external_api_calls_intercepted}\n` +
+      `Total Elapsed: ${res.total_elapsed_seconds}s\n\n` +
+      `Check docs/OFFLINE_TEST_REPORT.md for the full signed audit report.`
+    );
+    loadHealth();
+  } catch (e) {
+    alert('Test Error: ' + e.message);
+  } finally {
+    btn.innerHTML = orig;
+    btn.disabled = false;
+  }
+}
+
+// Init
+loadHealth();
+loadCompany();
+loadProducts();
+setInterval(loadHealth, 5000);
+</script>
+
+</body>
+</html>
