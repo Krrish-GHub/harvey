@@ -13,7 +13,11 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 import httpx
-import psutil
+
+try:
+    import psutil
+except ImportError:
+    psutil = None  # type: ignore[assignment]
 
 
 @dataclass
@@ -74,12 +78,17 @@ def _get_ollama_models(ollama_url: str = "http://localhost:11434") -> list[str]:
 
 def detect_hardware(ollama_url: str = "http://localhost:11434") -> HardwareProfile:
     """Analyze host system resources and compute optimal local model sizing."""
-    vm = psutil.virtual_memory()
-    ram_total_gb = round(vm.total / (1024**3), 2)
-    ram_available_gb = round(vm.available / (1024**3), 2)
-
-    cpu_logical = psutil.cpu_count(logical=True) or 4
-    cpu_physical = psutil.cpu_count(logical=False) or 2
+    if psutil is not None:
+        vm = psutil.virtual_memory()
+        ram_total_gb = round(vm.total / (1024**3), 2)
+        ram_available_gb = round(vm.available / (1024**3), 2)
+        cpu_logical = psutil.cpu_count(logical=True) or 4
+        cpu_physical = psutil.cpu_count(logical=False) or 2
+    else:
+        ram_total_gb = 2.0
+        ram_available_gb = 1.5
+        cpu_logical = os.cpu_count() or 2
+        cpu_physical = max(1, cpu_logical // 2)
 
     gpu_available, gpu_name, gpu_vram_total_mb, gpu_vram_free_mb = _detect_gpu()
     available_models = _get_ollama_models(ollama_url)
