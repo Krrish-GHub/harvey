@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import sqlite3
 import threading
 from datetime import datetime, timezone
@@ -14,7 +15,13 @@ from pathlib import Path
 from typing import Any
 
 DB_DIR = Path(__file__).resolve().parent.parent / "data"
-DB_PATH = os.getenv("HARVEY_DB_PATH", str(DB_DIR / "harvey.db"))
+_BUNDLED_DB = DB_DIR / "harvey.db"
+if os.getenv("VERCEL") and not os.getenv("HARVEY_DB_PATH"):
+    DB_PATH = "/tmp/harvey.db"
+    if not os.path.exists(DB_PATH) and _BUNDLED_DB.exists():
+        shutil.copy2(str(_BUNDLED_DB), DB_PATH)
+else:
+    DB_PATH = os.getenv("HARVEY_DB_PATH", str(_BUNDLED_DB))
 _lock = threading.RLock()
 
 SCHEMA = """
